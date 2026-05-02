@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Тест: перевод единиц измерения</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            font-family: system-ui, 'Segoe UI', 'Roboto', sans-serif;
+        }
+        body {
+            background: linear-gradient(145deg, #f0f7ff 0%, #e9eef5 100%);
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        .test-container {
+            max-width: 750px;
+            width: 100%;
+            background: rgba(255,255,255,0.95);
+            backdrop-filter: blur(2px);
+            border-radius: 2rem;
+            box-shadow: 0 20px 35px -12px rgba(0,0,0,0.2);
+            overflow: hidden;
+            transition: all 0.2s;
+        }
+        .header {
+            background: #1e2a3e;
+            color: white;
+            padding: 1.2rem 2rem;
+            text-align: center;
+        }
+        .header h1 {
+            margin: 0;
+            font-size: 1.6rem;
+            letter-spacing: -0.3px;
+        }
+        .header p {
+            margin: 0.5rem 0 0;
+            opacity: 0.8;
+            font-size: 0.9rem;
+        }
+        .progress-area {
+            background: #ffffffcc;
+            padding: 0.75rem 2rem;
+            display: flex;
+            justify-content: space-between;
+            border-bottom: 1px solid #dce3ec;
+            font-weight: 500;
+            color: #1e466e;
+        }
+        .question-card {
+            padding: 2rem 2rem 1.5rem;
+        }
+        .question-text {
+            font-size: 1.7rem;
+            font-weight: 600;
+            margin-bottom: 1.8rem;
+            line-height: 1.3;
+            background: #f8fafd;
+            padding: 1rem 1.2rem;
+            border-radius: 1.5rem;
+            border-left: 6px solid #2c7da0;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.05);
+        }
+        .answer-area {
+            margin: 1.5rem 0;
+        }
+        .answer-input {
+            width: 100%;
+            padding: 1rem 1.2rem;
+            font-size: 1.2rem;
+            border: 2px solid #cbd5e1;
+            border-radius: 1.5rem;
+            transition: 0.2s;
+            outline: none;
+            font-weight: 500;
+        }
+        .answer-input:focus {
+            border-color: #2c7da0;
+            box-shadow: 0 0 0 3px rgba(44,125,160,0.2);
+        }
+        .feedback {
+            margin-top: 0.8rem;
+            padding: 0.5rem 1rem;
+            border-radius: 1rem;
+            font-size: 0.95rem;
+            font-weight: 500;
+        }
+        .feedback.correct {
+            background: #dff9e6;
+            color: #0a5c2e;
+            border-left: 4px solid #2ecc71;
+        }
+        .feedback.wrong {
+            background: #ffe8e6;
+            color: #b91c1c;
+            border-left: 4px solid #e74c3c;
+        }
+        .button-group {
+            display: flex;
+            gap: 1rem;
+            margin-top: 1.8rem;
+            flex-wrap: wrap;
+        }
+        button {
+            background: #2c7da0;
+            border: none;
+            color: white;
+            font-weight: 600;
+            padding: 0.8rem 1.5rem;
+            border-radius: 2rem;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: 0.2s;
+            flex: 1;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+        button:hover {
+            background: #1f5e7a;
+            transform: translateY(-1px);
+        }
+        button.next-btn {
+            background: #2c7da0;
+        }
+        button.check-btn {
+            background: #2c7da0;
+        }
+        button.reset-btn {
+            background: #5e6f8d;
+        }
+        .score-board {
+            background: #eef2f9;
+            padding: 0.8rem 2rem;
+            text-align: center;
+            font-weight: bold;
+            font-size: 1.1rem;
+            border-top: 1px solid #cddae9;
+            color: #1a4b6e;
+        }
+        @media (max-width: 550px) {
+            .question-text { font-size: 1.3rem; }
+            .header h1 { font-size: 1.3rem; }
+            .button-group button { padding: 0.6rem 1rem; }
+        }
+    </style>
+</head>
+<body>
+<div class="test-container" id="testRoot">
+    <div class="header">
+        <h1>📏 Единицы измерения</h1>
+        <p>Длина · Масса · Время</p>
+    </div>
+    <div class="progress-area" id="progressArea"></div>
+    <div class="question-card">
+        <div class="question-text" id="questionText">Загрузка...</div>
+        <div class="answer-area">
+            <input type="number" id="answerInput" class="answer-input" placeholder="Введите число (только цифры)" step="1">
+        </div>
+        <div id="feedback" class="feedback"></div>
+        <div class="button-group">
+            <button id="checkBtn" class="check-btn">✅ Проверить</button>
+            <button id="nextBtn" class="next-btn">➡ Следующий</button>
+            <button id="resetBtn" class="reset-btn">🔄 Сброс</button>
+        </div>
+    </div>
+    <div class="score-board" id="scoreBoard">Правильно: 0 / 0</div>
+</div>
+
+<script>
+    // --------------------------------------------------------------
+    // Генерация ВСЕХ числовых вопросов из пунктов 1.10, 1.12, 1.14, 1.16, 1.18, 1.20, 1.21
+    // --------------------------------------------------------------
+    
+    const questions = [];
+
+    // 1.10 --- дм, см → см
+    const data_110 = [
+        { label: "1.10 Б) 9 дм 6 см", answer: 9*10 + 6 },
+        { label: "1.10 В) 5 дм 1 см", answer: 5*10 + 1 },
+        { label: "1.10 Г) 7 дм 7 см", answer: 7*10 + 7 },
+        { label: "1.10 Д) 11 дм 3 см", answer: 11*10 + 3 },
+        { label: "1.10 Е) 3 дм 13 см", answer: 3*10 + 13 },
+        { label: "1.10 Ё) 5 дм 23 см", answer: 5*10 + 23 },
+        { label: "1.10 Ж) 4 дм 35 см", answer: 4*10 + 35 },
+        { label: "1.10 З) 15 дм 50 см", answer: 15*10 + 50 },
+        { label: "1.10 И) 12 дм 12 см", answer: 12*10 + 12 },
+        { label: "1.10 Й) 1 дм 13 см", answer: 1*10 + 13 }
+    ];
+    data_110.forEach(item => {
+        questions.push({ text: `${item.label} = ? см`, answer: item.answer });
+    });
+
+    // 1.12 --- см, мм → мм
+    const data_112 = [
+        { label: "1.12 А) 3 см", answer: 3*10 },
+        { label: "1.12 Б) 2 см 4 мм", answer: 2*10 + 4 },
+        { label: "1.12 В) 5 см 7 мм", answer: 5*10 + 7 },
+        { label: "1.12 Г) 13 см 8 мм", answer: 13*10 + 8 },
+        { label: "1.12 Д) 25 см 2 мм", answer: 25*10 + 2 },
+        { label: "1.12 Е) 57 см 9 мм", answer: 57*10 + 9 }
+    ];
+    data_112.forEach(item => {
+        questions.push({ text: `${item.label} = ? мм`, answer: item.answer });
+    });
+
+    // 1.14 --- км, м → метры (исправлено: "6 м 300 м" очевидная опечатка → "6 км 300 м")
+    const data_114 = [
+        { label: "1.14 А) 3 км 20 м", answer: 3*1000 + 20 },
+        { label: "1.14 Б) 5 км 17 м", answer: 5*1000 + 17 },
+        { label: "1.14 В) 6 км 300 м", answer: 6*1000 + 300 },      // исправлено
+        { label: "1.14 Г) 7 км 45 м", answer: 7*1000 + 45 },
+        { label: "1.14 Д) 11 км 30 м", answer: 11*1000 + 30 },
+        { label: "1.14 Е) 12 км 300 м", answer: 12*1000 + 300 },
+        { label: "1.14 Ё) 57 км 570 м", answer: 57*1000 + 570 },
+        { label: "1.14 Ж) 100 км 1 м", answer: 100*1000 + 1 },
+        { label: "1.14 З) 456 км 654 м", answer: 456*1000 + 654 },
+        { label: "1.14 И) 999 км 9 м", answer: 999*1000 + 9 }
+    ];
+    data_114.forEach(item => {
+        questions.push({ text: `${item.label} = ? м`, answer: item.answer });
+    });
+
+    // 1.16 --- т, ц, кг → кг   (1 т = 1000 кг, 1 ц = 100 кг)
+    const data_116 = [
+        { label: "1.16 А) 3 т 100 кг", answer: 3*1000 + 100 },
+        { label: "1.16 Б) 4 т 20 кг", answer: 4*1000 + 20 },
+        { label: "1.16 В) 1 т 3 ц", answer: 1*1000 + 3*100 },
+        { label: "1.16 Г) 5 ц 30 кг", answer: 5*100 + 30 },
+        { label: "1.16 Д) 3 т 4 ц 50 кг", answer: 3*1000 + 4*100 + 50 },
+        { label: "1.16 Е) 5 т 2 кг", answer: 5*1000 + 2 },
+        { label: "1.16 Ё) 70 т 57 кг", answer: 70*1000 + 57 },
+        { label: "1.16 Ж) 19 т 2 ц", answer: 19*1000 + 2*100 },
+        { label: "1.16 З) 13 ц 28 кг", answer: 13*100 + 28 },
+        { label: "1.16 И) 5 т 7 ц 12 кг", answer: 5*1000 + 7*100 + 12 }
+    ];
+    data_116.forEach(item => {
+        questions.push({ text: `${item.label} = ? кг`, answer: item.answer });
+    });
+
+    // 1.18 --- кг, г → граммы
+    const data_118 = [
+        { label: "1.18 А) 2 кг 300 г", answer: 2*1000 + 300 },
+        { label: "1.18 Б) 2 кг 30 г", answer: 2*1000 + 30 },
+        { label: "1.18 В) 2 кг 3 г", answer: 2*1000 + 3 },
+        { label: "1.18 Г) 4 кг 313 г", answer: 4*1000 + 313 },
+        { label: "1.18 Д) 5 кг 757 г", answer: 5*1000 + 757 },
+        { label: "1.18 Е) 13 кг 80 г", answer: 13*1000 + 80 },
+        { label: "1.18 Ё) 31 кг 8 г", answer: 31*1000 + 8 },
+        { label: "1.18 Ж) 17 кг 800 г", answer: 17*1000 + 800 },
+        { label: "1.18 З) 34 кг 34 г", answer: 34*1000 + 34 },
+        { label: "1.18 И) 50 кг 70 г", answer: 50*1000 + 70 }
+    ];
+    data_118.forEach(item => {
+        questions.push({ text: `${item.label} = ? г`, answer: item.answer });
+    });
+
+    // 1.20 --- мин, с → секунды
+    const data_120 = [
+        { label: "1.20 А) 1 мин 10 с", answer: 1*60 + 10 },
+        { label: "1.20 Б) 2 мин 30 с", answer: 2*60 + 30 },
+        { label: "1.20 В) 3 мин 20 с", answer: 3*60 + 20 },
+        { label: "1.20 Г) 4 мин 40 с", answer: 4*60 + 40 },
+        { label: "1.20 Д) 5 мин 25 с", answer: 5*60 + 25 },
+        { label: "1.20 Е) 2 мин 47 с", answer: 2*60 + 47 },
+        { label: "1.20 Ё) 3 мин 37 с", answer: 3*60 + 37 },
+        { label: "1.20 Ж) 4 мин 8 с", answer: 4*60 + 8 },
+        { label: "1.20 З) 6 мин 44 с", answer: 6*60 + 44 },
+        { label: "1.20 И) 3 мин 19 с", answer: 3*60 + 19 }
+    ];
+    data_120.forEach(item => {
+        questions.push({ text: `${item.label} = ? с`, answer: item.answer });
+    });
+
+    // 1.21 --- часы, минуты → секунды (1ч = 3600с)
+    const data_121 = [
+        { label: "1.21 А) 2 ч", answer: 2 * 3600 },
+        { label: "1.21 Б) 5 ч", answer: 5 * 3600 },
+        { label: "1.21 В) 24 ч", answer: 24 * 3600 },
+        { label: "1.21 Г) 3 ч 5 мин", answer: 3*3600 + 5*60 },
+        { label: "1.21 Д) 4 ч 10 мин", answer: 4*3600 + 10*60 },
+        { label: "1.21 Е) 5 ч 20 мин", answer: 5*3600 + 20*60 },
+        { label: "1.21 Ё) 6 ч 25 мин", answer: 6*3600 + 25*60 },
+        { label: "1.21 Ж) 7 ч 13 мин", answer: 7*3600 + 13*60 },
+        { label: "1.21 З) 8 ч 47 мин", answer: 8*3600 + 47*60 },
+        { label: "1.21 И) 17 ч 4 мин", answer: 17*3600 + 4*60 }
+    ];
+    data_121.forEach(item => {
+        questions.push({ text: `${item.label} = ? с`, answer: item.answer });
+    });
+
+    // --------------------------------------------------------------
+    // Состояние теста
+    let currentIndex = 0;
+    let userAnswers = new Array(questions.length).fill(null);   // null = не отвечено, true/false для правильности
+    let answeredCurrent = false;   // флаг, чтобы нельзя было повторно проверять тот же вопрос
+    let correctCount = 0;
+
+    // DOM элементы
+    const questionTextElem = document.getElementById("questionText");
+    const answerInput = document.getElementById("answerInput");
+    const feedbackDiv = document.getElementById("feedback");
+    const checkBtn = document.getElementById("checkBtn");
+    const nextBtn = document.getElementById("nextBtn");
+    const resetBtn = document.getElementById("resetBtn");
+    const progressArea = document.getElementById("progressArea");
+    const scoreBoard = document.getElementById("scoreBoard");
+
+    function updateStats() {
+        // пересчитываем correctCount из userAnswers
+        correctCount = userAnswers.filter(v => v === true).length;
+        scoreBoard.innerText = `✅ Правильно: ${correctCount} / ${questions.length}`;
+    }
+
+    function updateProgress() {
+        progressArea.innerHTML = `Вопрос ${currentIndex+1} из ${questions.length} &nbsp;|&nbsp;  ${Math.round((currentIndex+1)/questions.length*100)}%`;
+    }
+
+    function loadQuestion() {
+        // сброс UI
+        answerInput.value = "";
+        feedbackDiv.innerHTML = "";
+        feedbackDiv.className = "feedback";
+        answeredCurrent = false;
+        // если на этот вопрос уже был дан ответ, показываем его и блокируем поле?
+        const prevResult = userAnswers[currentIndex];
+        if (prevResult !== null) {
+            // если уже отвечали - покажем подсказку, но разрешим сменить ответ? Логика: тест не должен позволять менять?
+            // сделаем так: если уже отвечено, показываем правильный ответ и блокируем кнопку проверки
+            const answerWas = questions[currentIndex].answer;
+            feedbackDiv.innerHTML = prevResult ? `✔ Ранее вы ответили верно (${answerWas})` : `❌ Ранее был неверный ответ. Правильно: ${answerWas}`;
+            feedbackDiv.className = prevResult ? "feedback correct" : "feedback wrong";
+            answeredCurrent = true;
+            answerInput.disabled = true;
+            checkBtn.disabled = true;
+        } else {
+            answerInput.disabled = false;
+            checkBtn.disabled = false;
+        }
+        questionTextElem.innerText = questions[currentIndex].text;
+        updateProgress();
+        answerInput.focus();
+    }
+
+    function checkAnswer() {
+        if (answeredCurrent) {
+            feedbackDiv.innerHTML = "⏳ Вы уже отвечали на этот вопрос. Нажмите «Следующий».";
+            feedbackDiv.className = "feedback wrong";
+            return;
+        }
+        const userValue = parseInt(answerInput.value.trim(), 10);
+        if (isNaN(userValue)) {
+            feedbackDiv.innerHTML = "❗ Введите число (целое значение).";
+            feedbackDiv.className = "feedback wrong";
+            return;
+        }
+        const correctAnswer = questions[currentIndex].answer;
+        const isCorrect = (userValue === correctAnswer);
+        if (isCorrect) {
+            feedbackDiv.innerHTML = `🎉 Верно! ${correctAnswer} — правильно.`;
+            feedbackDiv.className = "feedback correct";
+            userAnswers[currentIndex] = true;
+        } else {
+            feedbackDiv.innerHTML = `❌ Ошибка. Правильный ответ: ${correctAnswer}. Ваш ответ: ${userValue}`;
+            feedbackDiv.className = "feedback wrong";
+            userAnswers[currentIndex] = false;
+        }
+        answeredCurrent = true;
+        answerInput.disabled = true;
+        checkBtn.disabled = true;
+        updateStats();
+    }
+
+    function nextQuestion() {
+        if (!answeredCurrent && userAnswers[currentIndex] === null) {
+            // не ответил на текущий вопрос — предупреждение, но можно пропустить? сделаем мягкое предупреждение
+            if (confirm("Вы ещё не проверили ответ на текущий вопрос. Перейти без проверки?")) {
+                // пропускаем, считаем неверным
+                userAnswers[currentIndex] = false;
+                answeredCurrent = true;
+                answerInput.disabled = true;
+                checkBtn.disabled = true;
+                updateStats();
+                moveToNext();
+            }
+        } else {
+            moveToNext();
+        }
+    }
+
+    function moveToNext() {
+        if (currentIndex + 1 < questions.length) {
+            currentIndex++;
+            loadQuestion();
+        } else {
+            // тест завершён
+            questionTextElem.innerText = "🏆 Тест пройден! Нажмите «Сброс», чтобы начать заново.";
+            answerInput.disabled = true;
+            checkBtn.disabled = true;
+            nextBtn.disabled = true;
+            feedbackDiv.innerHTML = `Вы завершили все ${questions.length} вопросов. Правильных ответов: ${correctCount}.`;
+            feedbackDiv.className = "feedback correct";
+            progressArea.innerHTML = `✅ Готово! ${correctCount}/${questions.length}`;
+        }
+    }
+
+    function resetTest() {
+        currentIndex = 0;
+        userAnswers.fill(null);
+        answeredCurrent = false;
+        correctCount = 0;
+        answerInput.disabled = false;
+        checkBtn.disabled = false;
+        nextBtn.disabled = false;
+        updateStats();
+        loadQuestion();
+    }
+
+    // обработчики
+    checkBtn.addEventListener("click", checkAnswer);
+    nextBtn.addEventListener("click", nextQuestion);
+    resetBtn.addEventListener("click", resetTest);
+    
+    // инициализация
+    resetTest();
+</script>
+</body>
+</html>
